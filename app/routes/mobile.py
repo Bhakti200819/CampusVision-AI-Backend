@@ -54,6 +54,24 @@ db: Session = Depends(get_auth_db),
 
         # Run mobile detection
         result = detect_mobile(str(file_path))
+incident_id = None
+
+if result.get("mobile_detected"):
+    incident_id = f"INC-{uuid.uuid4().hex[:12].upper()}"
+
+    try:
+        start_incident_workflow(
+            db=db,
+            incident_id=incident_id,
+            classroom=classroom
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+result["incident_id"] = incident_id
 
         if result is None:
             raise HTTPException(
