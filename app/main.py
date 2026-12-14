@@ -7,6 +7,8 @@ from app.models.classroom_department import ClassroomDepartment
 from pathlib import Path
 import asyncio
 from app.services.escalation_scheduler import escalation_loop
+from app.models.action_history import StudentActionHistory
+from app.routes.action_history import router as action_history_router
 
 from fastapi import FastAPI, APIRouter
 from fastapi.staticfiles import StaticFiles
@@ -127,7 +129,7 @@ app.include_router(assignments_router)
 app.include_router(notifications_router)
 app.include_router(classroom_departments_router)
 app.include_router(admin_setup_router)
-
+app.include_router(action_history_router)
 
 # Static Image Serving
 app.mount(
