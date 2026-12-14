@@ -1,4 +1,7 @@
-
+from fastapi import Form
+from sqlalchemy.orm import Session
+from app.auth_database import get_auth_db
+from app.services.notification_service import start_incident_workflow
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from app.auth_dependencies import get_current_user
 from pathlib import Path
@@ -18,6 +21,9 @@ UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
 @router.post("/detect")
 async def detect(
     file: UploadFile = File(...),
+    camera_id: str = Form(...),
+classroom: str = Form(...),
+db: Session = Depends(get_auth_db),
     current_user: dict = Depends(get_current_user)
 ):
 
