@@ -5,6 +5,8 @@ from app.models.user_assignment import UserAssignment
 from app.routes.auth import router as auth_router
 from app.models.classroom_department import ClassroomDepartment
 from pathlib import Path
+import asyncio
+from app.services.escalation_scheduler import escalation_loop
 
 from fastapi import FastAPI, APIRouter
 from fastapi.staticfiles import StaticFiles
@@ -36,6 +38,30 @@ STUDENT_CROPS_FOLDER.mkdir(parents=True, exist_ok=True)
 
 # FastAPI application
 app = FastAPI(title="Autonomous AI Security Surveillance")
+
+scheduler_task = None
+
+
+@app.on_event("startup")
+async def start_escalation_scheduler():
+    global scheduler_task
+
+    scheduler_task = asyncio.create_task(
+        escalation_loop()
+    )
+
+
+@app.on_event("shutdown")
+async def stop_escalation_scheduler():
+    global scheduler_task
+
+    if scheduler_task:
+        scheduler_task.cancel()
+
+        try:
+            await scheduler_task
+        except asyncio.CancelledError:
+            pass
 
 Base.metadata.create_all(bind=engine)
 
