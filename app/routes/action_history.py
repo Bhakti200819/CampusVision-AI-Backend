@@ -70,11 +70,14 @@ def submit_student_action(
         .first()
     )
 
-    if not workflow or workflow.status != "ACTIVE":
-        raise HTTPException(
-            status_code=404,
-            detail="Active incident workflow not found",
-        )
+    if not workflow or workflow.status not in [
+    "ACTIVE",
+    "AWAITING_PRINCIPAL_ACTION"
+]:
+    raise HTTPException(
+        status_code=404,
+        detail="Active incident workflow not found"
+    )
 
     # Verify that this user received the current escalation
     notification = (
