@@ -196,13 +196,16 @@ def process_due_escalations(db: Session):
 
     for workflow in workflows:
 
-        current_notification = (
-            db.query(Notification)
-            .filter(
-                Notification.incident_id == workflow.incident_id,
-                Notification.escalation_level == workflow.current_level,
-            )
-            .first()
+       current_notifications = db.query(Notification).filter(
+    Notification.incident_id == workflow.incident_id,
+    Notification.escalation_level == workflow.current_level,
+).all()
+
+if any(n.action_taken_at is not None for n in current_notifications):
+    workflow.status = "ACTION_TAKEN"
+    workflow.next_escalation_at = None
+    workflow.updated_at = now
+    continue
         )
 
         # Only Action Taken stops escalation.
