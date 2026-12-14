@@ -1,5 +1,7 @@
 from fastapi import Form
 from sqlalchemy.orm import Session
+import json
+from datetime import datetime
 from app.auth_database import get_auth_db
 from app.services.notification_service import start_incident_workflow
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
@@ -16,6 +18,11 @@ router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parents[1]
 UPLOAD_FOLDER = BASE_DIR / "uploads"
 UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+
+DATA_DIR = BASE_DIR / "data"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+INCIDENTS_FILE = DATA_DIR / "incidents.json"
 
 
 @router.post("/detect")
@@ -58,6 +65,42 @@ incident_id = None
 
 if result.get("mobile_detected"):
     incident_id = f"INC-{uuid.uuid4().hex[:12].upper()}"
+
+now = datetime.now()
+
+incident_record = {
+    "incident_id": incident_id,
+    "camera_id": camera_id,
+    "classroom": classroom,
+    "detection_type": "Mobile Phone",
+    "confidence": None,
+    "mobile_image": filename,
+    "face_snapshot": None,
+    "date": now.strftime("%Y-%m-%d"),
+    "day": now.strftime("%A"),
+    "time": now.strftime("%H:%M:%S"),
+    "status": "OPEN"
+}
+
+try:
+    if INCIDENTS_FILE.exists():
+        with open(INCIDENTS_FILE, "r", encoding="utf-8") as f:
+            incidents = json.load(f)
+            if not isinstance(incidents, list):
+                incidents = []
+    else:
+        incidents = []
+
+    incidents.insert(0, incident_record)
+
+    with open(INCIDENTS_FILE, "w", encoding="utf-8") as f:
+        json.dump(incidents, f, indent=4)
+
+except Exception as error:
+    raise HTTPException(
+        status_code=500,
+        detail=f"Incident history save failed: {str(error)}"
+    )
 
     try:
         start_incident_workflow(
